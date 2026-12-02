@@ -1,0 +1,811 @@
+{
+  "name": "Header-auth webhook gateway",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### Header-auth webhook gateway\n\nIncoming POST requests must send a shared token in the `X-Webhook-Token` header\n(or `Authorization: Bearer …`). Requests that miss it, or send the wrong value,\nget HTTP 401. JSON bodies that miss the required fields get HTTP 422.\n\n### Try it in 1 minute\nClick **Test workflow**. The Manual Trigger path uses `demo-token` and a sample\nbody with an `event` field, so the Result node should show `http_code` 200.\nTo try a failure, change the Demo Request header to `wrong` and run it again.\n\n### Before you turn this on\n1. Change `expectedToken` in Config to a long random value you keep outside the workflow (an n8n credential is better than a Config field).\n2. n8n Header Auth on the Webhook node is stronger than a token in Config, because Config is visible in the JSON. Use Header Auth when you can, and keep this Code check as a backup.\n3. Leave the workflow off until a test POST from curl (or your app) returns 200, 401 and 422 as expected.\n4. Do not put a real token in a sticky note or a committed file.\n\nDemo token: `demo-token`. It is a placeholder, not a secret.\n",
+        "height": 380,
+        "width": 640,
+        "color": 7
+      },
+      "id": "544a044a-ce8a-436b-bedf-9c500261ee2c",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Leave this workflow off until you have clicked Test workflow. Do not put a real token in Config, in this note, or in the Demo Request node.",
+        "height": 200,
+        "width": 360,
+        "color": 3
+      },
+      "id": "f0f28daf-d1d6-4d44-9778-a38570de6dff",
+      "name": "Warning",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -420
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a1ed6db4-0db9-4033-be68-2bdc16614b9b",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dd4d8350-57fd-47a1-a81a-87e09a8efca7",
+              "name": "source",
+              "value": "manual",
+              "type": "string"
+            },
+            {
+              "id": "fbb4f610-3351-4fa1-8696-d1846bb5e874",
+              "name": "headers",
+              "value": {
+                "x-webhook-token": "demo-token",
+                "content-type": "application/json"
+              },
+              "type": "object"
+            },
+            {
+              "id": "935bf215-8b51-4af6-8323-ee0859ba91d1",
+              "name": "body",
+              "value": {
+                "event": "demo.created",
+                "id": "evt_1"
+              },
+              "type": "object"
+            },
+            {
+              "id": "45214297-24ee-43de-a874-dc4e925e6183",
+              "name": "rawBody",
+              "value": "{\"event\":\"demo.created\",\"id\":\"evt_1\"}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "b86dfc9a-0a13-4c3d-9bd0-231f26f1eebe",
+      "name": "Demo Request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "header-auth-gateway",
+        "options": {},
+        "responseMode": "responseNode"
+      },
+      "id": "4059c38a-ad8c-41e0-b55b-5f05958cf0f3",
+      "name": "Incoming webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        320
+      ],
+      "webhookId": "dcb84439-f97e-4c48-9272-00b1761ce856"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst headersIn = item.headers || {};\nconst headers = {};\nfor (const k of Object.keys(headersIn)) {\n  headers[String(k).toLowerCase()] = headersIn[k];\n}\nlet body = item.body;\nif (body === undefined) {\n  const copy = Object.assign({}, item);\n  delete copy.headers;\n  delete copy.query;\n  delete copy.params;\n  delete copy.webhookUrl;\n  delete copy.executionMode;\n  delete copy.source;\n  delete copy.rawBody;\n  body = copy;\n}\nconst rawBody = (typeof item.rawBody === 'string' && item.rawBody !== '')\n  ? item.rawBody\n  : (typeof body === 'string' ? body : JSON.stringify(body || {}));\nconst source = item.source ? String(item.source) : (item.webhookUrl ? 'webhook' : 'manual');\nreturn [{ json: { source: source, headers: headers, body: body, rawBody: rawBody } }];"
+      },
+      "id": "6a8c9fce-ace4-43cc-b93a-ff9e49afd303",
+      "name": "Normalize Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ceb469b-252d-47e5-9dc4-39fac0db7023",
+              "name": "demoMode",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "57057fdd-2fbb-438d-931c-f153478542c5",
+              "name": "expectedToken",
+              "value": "demo-token",
+              "type": "string"
+            },
+            {
+              "id": "5be2874d-ad93-4f14-a09a-c14247533199",
+              "name": "requiredFields",
+              "value": "event",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "6fa23bf5-d8b9-4934-b100-42109e7e0b86",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        700,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Config').first().json;\nconst item = $input.first().json;\nconst expected = String(cfg.expectedToken || '');\nconst hdr = item.headers || {};\nlet got = hdr['x-webhook-token'] || hdr['x-api-key'] || '';\nconst authorization = hdr['authorization'] || '';\nif (!got && String(authorization).toLowerCase().startsWith('bearer ')) {\n  got = authorization.slice(7).trim();\n}\nlet reason = 'ok';\nlet authorized = true;\nif (!expected) {\n  authorized = false;\n  reason = 'server_misconfigured';\n} else if (!got) {\n  authorized = false;\n  reason = 'missing_token';\n} else if (got !== expected) {\n  authorized = false;\n  reason = 'bad_token';\n}\nreturn [{ json: Object.assign({}, item, { authorized: authorized, reason: reason }) }];"
+      },
+      "id": "c6245425-6661-43cc-853b-3df7f5cecc73",
+      "name": "Check Auth",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1f065687-4390-4d41-8a1c-ce2a930f703c",
+              "leftValue": "={{ $json.authorized }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e4e17eda-3974-4549-9ed8-95a863a27762",
+      "name": "Authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Config').first().json;\nconst item = $input.first().json;\nconst required = String(cfg.requiredFields || 'event')\n  .split(',')\n  .map((s) => s.trim())\n  .filter(Boolean);\nconst body = item.body && typeof item.body === 'object' && !Array.isArray(item.body)\n  ? item.body\n  : {};\nconst missing = required.filter((k) => body[k] === undefined || body[k] === null || body[k] === '');\nconst valid = missing.length === 0;\nconst http_code = item.authorized === false ? 401 : (valid ? 200 : 422);\nreturn [{ json: Object.assign({}, item, { valid: valid, missing: missing, http_code: http_code }) }];"
+      },
+      "id": "e2cd9cc1-814b-4034-bf1a-962bf71e19d6",
+      "name": "Check Schema",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fd8758f1-67ba-4914-9232-7302b875de7e",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c322948f-7aa6-41ca-826b-1e98a052fd32",
+      "name": "Body valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1660,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "636eff27-d0ce-4b50-86b9-a199d82e2bb5",
+              "name": "http_code",
+              "value": 200,
+              "type": "number"
+            },
+            {
+              "id": "950dc269-852e-40f5-aa17-643932db7a22",
+              "name": "ok",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "3e1bf353-e8e3-4a50-b750-4cf8b50ab7c4",
+              "name": "event",
+              "value": "={{ $json.body.event }}",
+              "type": "string"
+            },
+            {
+              "id": "45e482fc-2ecd-4074-85b3-dec64210ae53",
+              "name": "reason",
+              "value": "ok",
+              "type": "string"
+            },
+            {
+              "id": "746b541c-13bc-42e6-8ee2-fb92cd1ce238",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "035ed18f-fffe-4a7a-9aef-d149a4dd4148",
+      "name": "Result 200",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1900,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "94163137-f9c6-4c41-acb9-79f9b3909d4d",
+              "name": "http_code",
+              "value": 422,
+              "type": "number"
+            },
+            {
+              "id": "8f85b35c-874b-484e-bab5-82b0db4e8f95",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "a955b5a9-6e19-4702-a6ee-a08e465916ff",
+              "name": "error",
+              "value": "invalid_body",
+              "type": "string"
+            },
+            {
+              "id": "b2de8447-ffd2-4163-8ab6-12f68ca00cc0",
+              "name": "missing",
+              "value": "={{ $json.missing }}",
+              "type": "string"
+            },
+            {
+              "id": "152c745a-2f67-46c9-afe9-ea6b3ae999c7",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "ae3ca69a-ddaf-41ca-b6b3-5f75eb36e0dd",
+      "name": "Result 422",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bfcb6f63-4bc0-477f-80d9-b775cc902689",
+              "name": "http_code",
+              "value": 401,
+              "type": "number"
+            },
+            {
+              "id": "972a7cd0-1ea1-4f72-bfcc-fc881f851b33",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "22a00798-af6d-4eda-ab60-3037e8a875bf",
+              "name": "error",
+              "value": "={{ $json.reason }}",
+              "type": "string"
+            },
+            {
+              "id": "9a4bf807-8ed9-40df-b257-2649571500df",
+              "name": "source",
+              "value": "={{ $json.source }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "253f7850-4b18-43b2-96f7-d09dd990e00f",
+      "name": "Result 401",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1420,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "13e76b2d-5943-4088-877e-c5d64297b88e",
+              "leftValue": "={{ $json.source === 'webhook' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a4c5e333-815c-4d77-a0ff-4c29a05f3dca",
+      "name": "Webhook 200?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2140,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aa51dbe6-940f-430f-96d5-f75f8936b124",
+              "leftValue": "={{ $json.source === 'webhook' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6c592f05-f6c8-40d1-bd20-6be2b432e753",
+      "name": "Webhook 422?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2140,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b67476fe-81f5-4911-8db1-2bc938948db1",
+              "leftValue": "={{ $json.source === 'webhook' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c0514037-091c-47dd-9843-5e6cbbe8494e",
+      "name": "Webhook 401?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1660,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, event: $json.event }) }}",
+        "options": {
+          "responseCode": "={{ $json.http_code }}"
+        }
+      },
+      "id": "3fed7ace-d31d-4280-a82d-8b0e08b4eb9c",
+      "name": "Reply 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2380,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'invalid_body', missing: $json.missing }) }}",
+        "options": {
+          "responseCode": "={{ $json.http_code }}"
+        }
+      },
+      "id": "3f19e51f-7500-466a-8f8d-84725a8203a1",
+      "name": "Reply 422",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2380,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: $json.error }) }}",
+        "options": {
+          "responseCode": "={{ $json.http_code }}"
+        }
+      },
+      "id": "87fab694-76c8-4838-8cb0-9625c58f9c9d",
+      "name": "Reply 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1900,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe8a89a5-e95f-4e57-b907-9f26792f9566",
+              "name": "done",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "af8f9a7b-2283-4ad5-ac6b-ff052a6f4bf9",
+      "name": "Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2380,
+        480
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Demo Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo Request": {
+      "main": [
+        [
+          {
+            "node": "Normalize Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Request": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Check Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Auth": {
+      "main": [
+        [
+          {
+            "node": "Authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incoming webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorized?": {
+      "main": [
+        [
+          {
+            "node": "Check Schema",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Schema": {
+      "main": [
+        [
+          {
+            "node": "Body valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Body valid?": {
+      "main": [
+        [
+          {
+            "node": "Result 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result 422",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result 200": {
+      "main": [
+        [
+          {
+            "node": "Webhook 200?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result 422": {
+      "main": [
+        [
+          {
+            "node": "Webhook 422?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result 401": {
+      "main": [
+        [
+          {
+            "node": "Webhook 401?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook 200?": {
+      "main": [
+        [
+          {
+            "node": "Reply 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook 422?": {
+      "main": [
+        [
+          {
+            "node": "Reply 422",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook 401?": {
+      "main": [
+        [
+          {
+            "node": "Reply 401",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply 200": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply 422": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply 401": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
