@@ -1,5 +1,8 @@
 # n8n Harden (free)
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/tidybytetools/n8n-harden-lite/blob/main/LICENSE)
+[![Tests](https://github.com/tidybytetools/n8n-harden-lite/actions/workflows/test.yml/badge.svg)](https://github.com/tidybytetools/n8n-harden-lite/actions/workflows/test.yml)
+
 One n8n workflow and a small linter so you can import a header-auth webhook gateway and check other workflows for missing auth, `http://` URLs, and Code nodes that leak `process.env`.
 
 This is the free sample. The paid pack adds four more workflows (HMAC, dead-letter retries, HTTP timeout plus fallback, and secret redaction) and the full linter: https://tidybyte.gumroad.com/l/n8n-harden-pack
