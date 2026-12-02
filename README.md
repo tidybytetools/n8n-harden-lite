@@ -30,4 +30,4 @@ Needs Python 3.9+ and Node.
 
 Honest limits: the Code-node logic was run in Node and the JSON was linted. The file was not imported into a live n8n in this pass. Header auth in a Config field is weaker than n8n Header Auth.
 
-Made by Tidy Byte Tools. https://tidybytetools.github.io
+Made by Tidy Byte Tools. https://tidybytetools.com
